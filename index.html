@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Chatbot</title>
+</head>
+<body>
+
+    <h2>My AI Chatbot</h2>
+
+    <div id="chat"></div>
+
+    <input id="message" placeholder="Ask something...">
+    <button onclick="sendMessage()">Send</button>
+
+    <script>
+        const chatHistory = [];
+
+        async function sendMessage() {
+
+            const input = document.getElementById("message");
+            const message = input.value;
+
+            if (!message.trim()) return;
+
+            const chat = document.getElementById("chat");
+
+            appendMessage("You", message);
+            input.value = "";
+
+            const historyForRequest = chatHistory.slice();
+
+            try {
+                const response = await fetch(
+                    "http://127.0.0.1:8000/chat",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            message: message,
+                            history: historyForRequest
+                        })
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(`Server returned ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                appendMessage("AI", data.reply);
+                chatHistory.push({
+                    role: "user",
+                    content: message
+                });
+                chatHistory.push({
+                    role: "assistant",
+                    content: data.reply
+                });
+            } catch (error) {
+                appendMessage("Error", "Unable to get a response. Please try again.");
+                console.error(error);
+            }
+        }
+
+        function appendMessage(sender, text) {
+            const chat = document.getElementById("chat");
+            const p = document.createElement("p");
+            const label = document.createElement("b");
+
+            label.textContent = `${sender}: `;
+            p.appendChild(label);
+            p.appendChild(document.createTextNode(text));
+            chat.appendChild(p);
+        }
+    </script>
+
+</body>
+</html>
